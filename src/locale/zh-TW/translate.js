@@ -1611,6 +1611,7 @@ export const zhTWDictionary = {
       "lineLoginFailed": "LINE 登入失敗"
     },
     "actions": {
+      "retryLineLogin": "重新使用 LINE 登入",
       "backToLogin": "回到登入"
     }
   }

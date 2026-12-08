@@ -12,6 +12,7 @@ import { useSportStore } from "../store/sportStore";
 import { describeRequestError } from "../utils/requestError";
 import { isLineDemoMode } from "../config/lineMode";
 import { startLineAuthorization } from "../service/lineAuthorization";
+import { findVenueSport } from "../external/utils/venueSportFilter";
 
 
 function LoginPage() {
@@ -44,7 +45,10 @@ function LoginPage() {
     getSportList();
   }, []);
 
-  const getLoginSportId = () => filter || sport[Math.floor(Math.random() * sport.length)]?.id || "badminton";
+  const defaultSportId = findVenueSport(sport, "badminton")?.id
+    || sport.find((item) => item.name === "羽球")?.id
+    || "badminton";
+  const getLoginSportId = () => filter || defaultSportId;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -158,7 +162,8 @@ function LoginPage() {
                   type="button"
                   key={sport.id}
                   onClick={() => setFilter(sport.id)}
-                  className={`px-4 py-2 rounded-md text-white transition ${filter === sport.id ? "bg-blue-700" : "bg-blue-400 hover:bg-blue-600"}`}
+                  aria-pressed={getLoginSportId() === sport.id}
+                  className={`px-4 py-2 rounded-md text-white transition ${getLoginSportId() === sport.id ? "bg-blue-700" : "bg-blue-400 hover:bg-blue-600"}`}
                 >
                   {sport.name}
                 </button>

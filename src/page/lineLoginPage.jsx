@@ -16,6 +16,7 @@ export function LineAuthorizationPage() {
   const setSportId = useSportStore((state) => state.setSportId);
   const [error, setError] = useState("");
   const [externalOpened, setExternalOpened] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     // React StrictMode may run this effect twice; the authorization code is single use.
@@ -65,7 +66,17 @@ export function LineAuthorizationPage() {
     });
   }, [navigate, setSportId, sportId, t]);
 
-  if (!error && !externalOpened) return <Loading isLoading text={t("lineLoginPage.messages.line")} />;
+  const retryLineLogin = async () => {
+    setRetrying(true);
+    try {
+      await startLineAuthorization({ disableAutoLogin: true });
+    } catch (reason) {
+      setError(reason.message || t("lineLoginPage.errors.currentCannotLineLoginPleaseLater"));
+      setRetrying(false);
+    }
+  };
+
+  if ((!error && !externalOpened) || retrying) return <Loading isLoading text={t("lineLoginPage.messages.line")} />;
 
   if (externalOpened) return (
     <main className="flex min-h-screen items-center justify-center bg-linear-to-br from-blue-100 to-blue-300 px-4">
@@ -83,7 +94,10 @@ export function LineAuthorizationPage() {
       <div className="w-full max-w-md rounded-xl bg-white p-8 text-center shadow-lg">
         <h1 className="text-xl font-bold text-gray-800">{t("lineLoginPage.headings.lineLoginFailed")}</h1>
         <p role="alert" className="mt-3 text-sm text-gray-600">{error}</p>
-        <button type="button" onClick={() => navigate("/", { replace: true })} className="mt-6 rounded-lg bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700">
+        <button type="button" onClick={retryLineLogin} className="mt-6 rounded-lg bg-[#06C755] px-5 py-2 font-semibold text-white hover:bg-[#05b84f]">
+          {t("lineLoginPage.actions.retryLineLogin")}
+        </button>
+        <button type="button" onClick={() => navigate("/", { replace: true })} className="mt-3 block w-full rounded-lg px-5 py-2 font-semibold text-blue-600 hover:underline">
           {t("lineLoginPage.actions.backToLogin")}
         </button>
       </div>
