@@ -7,7 +7,7 @@ const futureAt = (days, hour) => {
 };
 
 // 改為 false 時，教練團頁面改讀真實課程與場地 API。
-export const USE_MOCK_COACH_COURSES = true;
+export const USE_MOCK_COACH_COURSES = false;
 
 const mockLocations = {
   "新羽力羽球俱樂部": { id: "demo-location-1", name: "新羽力羽球俱樂部", location_info: "新北市板橋區，入口位於一樓大廳。", latitude: 25.013, longitude: 121.464, facility: "waterdis_restRoom_showerRoom_lockerRoom_carParking", parking_name: "新羽力附設停車場", parking_latitude: 25.0132, parking_longitude: 121.4642 },

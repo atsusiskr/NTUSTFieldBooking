@@ -40,6 +40,31 @@ export function sortOrdersForDisplay(orders = [], now = Date.now(), kind) {
     }).map(({ order }) => order);
 }
 
+// 同一個 booking_series_id 才視為同一筆長期租用；保留原清單的排序位置。
+export function groupBookingSeriesForDisplay(orders = [], kind) {
+    const result = [];
+    const seriesById = new Map();
+
+    orders.forEach((order) => {
+        const isBooking = kind === "booking" || (kind === "history" && order.orderKind === "booking");
+        const seriesId = isBooking ? order.booking_series_id : null;
+        if (!seriesId) {
+            result.push({ type: "order", order });
+            return;
+        }
+
+        const key = String(seriesId);
+        if (!seriesById.has(key)) {
+            const group = { type: "series", seriesId: key, orders: [] };
+            seriesById.set(key, group);
+            result.push(group);
+        }
+        seriesById.get(key).orders.push(order);
+    });
+
+    return result;
+}
+
 export function getUpcomingConfirmedOrders(orders = [], now = Date.now()) {
     return orders.filter((order) => {
         const remaining = startTime(order) - now;

@@ -4,13 +4,19 @@ import Navbar from "../components/navbar";
 import Loading from "../../components/loading";
 import { bookingService } from "../../service/bookingService";
 import { pickUpService } from "../../service/pickUpService";
+import { courseService } from "../../service/courseService";
 import { statusMap, getStatusLabel } from "../../constant/statusMap";
 import { formatDateTime } from "../../utils/dateTimeFormat";
 import { sportIconMap, functionIconMap } from "../../constant/IconMap";
-import { MapPinned } from "lucide-react";
+import { CalendarDays, MapPinned } from "lucide-react";
 import PickUpDetailPopUp from "../components/pickUp/pickUpDetailPopUp";
+import OrderCalendar from "../components/order/OrderCalendar";
+import BookingSeriesCard from "../components/order/BookingSeriesCard";
+import CourseOrderCard from "../components/order/CourseOrderCard";
+import { getOrderCalendarEntries } from "../utils/orderCalendar";
+import { isCourseOrderExpired, sortCourseOrders } from "../utils/courseOrderDisplay";
 import { isRegistrationClosed } from "../utils/pickUpTiming";
-import { getHistoricalOrders, isOrderExpired, sortOrdersForDisplay } from "../utils/orderDisplay";
+import { getHistoricalOrders, groupBookingSeriesForDisplay, isOrderExpired, sortOrdersForDisplay } from "../utils/orderDisplay";
 import { getPickUpPartyDetails } from "../utils/pickUpOrderDetails";
 import { describeRequestError } from "../../utils/requestError";
 import { bookingTimestamp, formatBookingDateTime } from "../../utils/bookingDateTime";
@@ -108,6 +114,10 @@ export default function OrderPage({ historyOnly = false }) {
     const [refreshTrigger, setRefreshTrigger] = useState(0);
     const [now, setNow] = useState(() => Date.now());
     const [selectedPickUpGroup, setSelectedPickUpGroup] = useState(null);
+    const [calendarOpen, setCalendarOpen] = useState(false);
+    const [courseOrders, setCourseOrders] = useState([]);
+    const [courseLoading, setCourseLoading] = useState(true);
+    const [courseError, setCourseError] = useState(null);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 60 * 1000);
@@ -138,6 +148,17 @@ export default function OrderPage({ historyOnly = false }) {
             }
         };
         fetchOrder();
+    }, [refreshTrigger, userId]);
+
+    useEffect(() => {
+        let active = true;
+        setCourseLoading(true);
+        setCourseError(null);
+        courseService.getMyEnrollmentCourses(userId)
+            .then((items) => { if (active) setCourseOrders(items); })
+            .catch((error) => { if (active) { setCourseOrders([]); setCourseError(error); } })
+            .finally(() => { if (active) setCourseLoading(false); });
+        return () => { active = false; };
     }, [refreshTrigger, userId]);
 
     const openCancelModal = (order) => {
@@ -242,12 +263,17 @@ export default function OrderPage({ historyOnly = false }) {
 
     const bookingOrders = orders?.booking?.items || [];
     const pickupOrders = orders?.pickUp || [];
+    const calendarEntries = getOrderCalendarEntries(bookingOrders, pickupOrders, courseOrders);
+    const currentCourseOrders = sortCourseOrders(courseOrders.filter((order) => !isCourseOrderExpired(order, now)), now);
+    const historicalCourseOrders = sortCourseOrders(courseOrders.filter((order) => isCourseOrderExpired(order, now)), now, true);
     const visibleOrders = activeTab === "history"
         ? getHistoricalOrders(bookingOrders, pickupOrders, now)
+        : activeTab === "course" ? []
         : sortOrdersForDisplay(
             (activeTab === "booking" ? bookingOrders : pickupOrders)
                 .filter((order) => !isOrderExpired(order, now, activeTab)), now, activeTab
         );
+    const displayItems = groupBookingSeriesForDisplay(visibleOrders, activeTab);
     const cancelTime = (value) => activeTab === "booking"
         ? formatBookingDateTime(value, { booking_series_id: selectedCancelOrder?.bookingSeriesId })
         : formatDateTime(value);
@@ -258,17 +284,26 @@ export default function OrderPage({ historyOnly = false }) {
         <div className="app-page pb-12 text-slate-900">
             <Navbar />
             <Loading isLoading={loading} text={t("orderPage.messages.orderData")} />
-            {(activeTab === "history" ? ["pickup", "booking"] : [activeTab]).map((kind) => loadErrors[kind] &&
+            {(activeTab === "history" || calendarOpen ? ["pickup", "booking"] : [activeTab]).map((kind) => loadErrors[kind] &&
                 <p key={kind} role="alert" className="mx-auto mb-3 w-[95%] max-w-3xl rounded-lg bg-red-50 p-3 text-sm text-red-700">
                     {t("orderPage.errors.loadOrdersFailed", {
                         type: t(kind === "pickup" ? "orderPage.orderTypes.pickup" : "orderPage.orderTypes.booking"),
                         message: describeRequestError(loadErrors[kind]).message,
                     })}
                 </p>)}
+            {courseError && (activeTab === "course" || activeTab === "history" || calendarOpen) && <p role="alert" className="mx-auto mb-3 w-[95%] max-w-3xl rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                {t("orderPage.coachOrders.loadFailed", { message: describeRequestError(courseError).message })}
+            </p>}
             {!loading && orders &&
                 (
                     <div>
-                        <h1 className="text-3xl font-bold text-center my-8">{historyOnly ? t("orderPage.headings.booking") : t("common.headings.myBookings")}</h1>
+                        <header className="relative mx-auto my-8 flex min-h-11 w-[95%] max-w-5xl items-center justify-center">
+                            <h1 className="px-12 text-center text-3xl font-bold">{historyOnly ? t("orderPage.headings.booking") : t("common.headings.myBookings")}</h1>
+                            <button type="button" aria-label={t("orderPage.calendar.button")} aria-controls="order-activity-calendar" aria-expanded={calendarOpen} onClick={() => setCalendarOpen((open) => !open)} className={`absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:w-auto sm:gap-2 sm:px-3 sm:text-sm sm:font-semibold ${calendarOpen ? "border-blue-600 bg-blue-600 text-white hover:bg-blue-700" : "border-blue-200 bg-white text-blue-700 hover:bg-blue-50"}`}>
+                                <CalendarDays size={20} aria-hidden="true" /><span className="hidden sm:inline">{t("orderPage.calendar.button")}</span>
+                            </button>
+                        </header>
+                        {calendarOpen && <OrderCalendar entries={calendarEntries} />}
 
                         {/* Tab Buttons */}
                         {!historyOnly && <div className="flex justify-center w-full mb-6">
@@ -293,17 +328,46 @@ export default function OrderPage({ historyOnly = false }) {
                                     {t("orderPage.actions.title")}
                                 </button>
 
+                                <button
+                                    className={`w-24 sm:w-32 py-2 text-center rounded-md transition-all duration-200 text-sm sm:text-base font-bold ${activeTab === "course"
+                                        ? "bg-white text-gray-900 shadow-sm"
+                                        : "text-gray-500 hover:text-gray-700"
+                                        }`}
+                                    onClick={() => setActiveTab("course")}
+                                >
+                                    {t("orderPage.coachOrders.tab")}
+                                </button>
+
                             </div>
                         </div>}
 
                         {/* Order List */}
-                        {visibleOrders.length === 0 && !loadErrors[activeTab] && !(activeTab === "history" && (loadErrors.pickup || loadErrors.booking)) && (
+                        {courseLoading && (activeTab === "course" || activeTab === "history") && <p role="status" className="mx-auto mb-4 w-[95%] text-center text-sm text-slate-500 md:w-[50%]">{t("orderPage.coachOrders.loading")}</p>}
+                        {(activeTab === "course" ? !courseLoading && !courseError && currentCourseOrders.length === 0
+                            : activeTab === "history" ? !courseLoading && !courseError && visibleOrders.length === 0 && historicalCourseOrders.length === 0 && !loadErrors.pickup && !loadErrors.booking
+                            : visibleOrders.length === 0 && !loadErrors[activeTab]) && (
                             <p className="mx-auto w-[95%] rounded-xl border border-gray-200 bg-white px-5 py-10 text-center text-gray-500 md:w-[50%]">
-                                {activeTab === "history" ? t("orderPage.messages.currentNoneBooking") : t("orderPage.messages.currentNoneInProgressOrUpcomingStartBooking")}
+                                {activeTab === "history" ? t("orderPage.messages.currentNoneBooking")
+                                    : activeTab === "course" ? t("orderPage.coachOrders.empty") : t("orderPage.messages.currentNoneInProgressOrUpcomingStartBooking")}
                             </p>
                         )}
                         <ul>
-                            {visibleOrders.map((order) => {
+                            {displayItems.map((item) => {
+                                if (item.type === "series") {
+                                    const first = item.orders[0];
+                                    return <BookingSeriesCard
+                                        key={`series-${item.seriesId}`}
+                                        seriesId={item.seriesId}
+                                        orders={item.orders}
+                                        historyOnly={activeTab === "history"}
+                                        now={now}
+                                        directionsUrl={getDirectionsUrl(first.location)}
+                                        sportTag={<OrderSportTag order={first} />}
+                                        cancellingIds={cancellingIds}
+                                        onCancel={openCancelModal}
+                                    />;
+                                }
+                                const order = item.order;
                                 const directionsUrl = getDirectionsUrl(order.location);
                                 const isPickupOrder = activeTab === "pickup" || (activeTab === "history" && order.orderKind === "pickup");
                                 const canOpenPickUpDetail = isPickupOrder && Boolean(order.pickupGroup);
@@ -392,6 +456,8 @@ export default function OrderPage({ historyOnly = false }) {
                                     </li>
                                 );
                             })}
+                            {(activeTab === "course" ? currentCourseOrders : activeTab === "history" ? historicalCourseOrders : []).map((enrollment) =>
+                                <CourseOrderCard key={`course-${enrollment.id}`} enrollment={enrollment} now={now} historical={activeTab === "history"} directionsUrl={getDirectionsUrl(enrollment.course?.location || { name: enrollment.course?.venue_name })} />)}
                         </ul>
                     </div>
                 )}

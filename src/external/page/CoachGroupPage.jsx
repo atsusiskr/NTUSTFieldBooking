@@ -12,6 +12,8 @@ import { facilityMap, functionIconMap } from "../../constant/IconMap";
 import { DoubleSlide } from "../../components/rangeSlide";
 import { skillLevelService } from "../../service/skillLevelService";
 import { CoachBioDialog, CoachProfileSection } from "../components/coach/CoachProfileSection";
+import CoachApplicationDialog from "../components/coach/CoachApplicationDialog";
+import { useTranslation } from "../../locale/i18n";
 
 const typeNames = { trial: "體驗課", single: "單堂課", recurring: "週期課" };
 const money = (value) => `NT$ ${Number(value || 0).toLocaleString("zh-TW")}`;
@@ -39,7 +41,7 @@ const enrollmentLabel = (course, enrolledInMock = false) => {
 const courseLevelText = (course, levels) => {
   if (!course?.mock_level_label) return null;
   const range = getMockCourseLevelRange(course, levels);
-  return `${range ? `${range[0]}–${range[1]} 級` : ""}`;
+  return range ? `${course.mock_level_label}・${range[0]}–${range[1]} 級` : course.mock_level_label;
 };
 
 function CourseTimePlace({ course, detailed = false }) {
@@ -130,6 +132,7 @@ function CourseDetail({ course, loading, error, mode, mockMode, levels, onClose,
 }
 
 export default function CoachGroupPage() {
+  const t = useTranslation();
   const sportId = useSportStore((state) => state.sportId);
   const mockMode = USE_MOCK_COACH_COURSES;
   const [mockEnrolledIds, setMockEnrolledIds] = useState(() => new Set());
@@ -156,6 +159,7 @@ export default function CoachGroupPage() {
   const [detailId, setDetailId] = useState(null);
   const [detailMode, setDetailMode] = useState("detail");
   const [coachForBio, setCoachForBio] = useState(null);
+  const [showCoachApplication, setShowCoachApplication] = useState(false);
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
@@ -258,8 +262,6 @@ export default function CoachGroupPage() {
     setPage(1);
   };
   const pageCount = Math.max(1, Math.ceil(total / 10));
-  const visibleTeachers = [...new Map(courses.flatMap((course) => Array.isArray(course.teachers) ? course.teachers : [])
-    .map((teacher) => [teacher.user_id || teacher.display_name, teacher])).values()];
   const activeFilterCount = Number(Boolean(keyword)) + Number(Boolean(coachQuery))
     + Number(Boolean(levels.length && levelRange && (levelRange[0] !== levels[0].level || levelRange[1] !== levels[levels.length - 1].level)))
     + Number(priceRange[0] !== 0 || priceRange[1] !== MAX_PRICE);
@@ -288,7 +290,6 @@ export default function CoachGroupPage() {
       </div>
     </section>
     {!sportId && <p role="status" className="rounded-xl bg-white p-6">載入球類資料中…</p>}{loading && sportId && <p role="status" className="rounded-xl bg-white p-6">載入課程中…</p>}{error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">課程載入失敗：{error}<button type="button" onClick={() => setRefresh((value) => value + 1)} className="ml-3 font-semibold underline">重試</button></div>}{!loading && !error && courses.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-500">目前沒有符合條件的課程。</p>}
-    {!loading && !error && visibleTeachers.length > 0 }
     <div className="grid gap-4 md:grid-cols-2">{!loading && !error && courses.map((course) => {
       const registrationLabel = enrollmentLabel(course, mockMode && mockEnrolledIds.has(course.id));
       return <article key={course.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -305,10 +306,14 @@ export default function CoachGroupPage() {
     })}</div>
     {!loading && !error && total > 10 && <nav aria-label="課程分頁" className="mt-6 flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white p-4"><span className="text-sm text-slate-600">第 {page} / {pageCount} 頁・共 {total} 筆</span><button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">上一頁</button><button type="button" disabled={page >= pageCount} onClick={() => setPage(page + 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">下一頁</button></nav>}
   </main>
+    <button type="button" onClick={() => setShowCoachApplication(true)} className="fixed bottom-4 left-4 z-50 flex items-center justify-center gap-2 bg-blue-600 text-white px-5 py-3 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all">
+      {functionIconMap.add.icon}<span className="font-bold tracking-wider">{t("coachGroupPage.application.open")}</span>
+    </button>
     <button type="button" onClick={() => setRefresh((value) => value + 1)} className="fixed bottom-4 right-4 z-50 flex items-center justify-center gap-2 rounded-full bg-gray-700 px-5 py-3 text-white shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl">
       {functionIconMap.refresh.icon}<span className="font-bold tracking-wider">重新整理</span>
     </button>
     {detailId && <CourseDetail key={`${detailId}-${detailMode}`} course={detail} loading={detailLoading} error={detailError} mode={detailMode} mockMode={mockMode} levels={levels} onClose={() => setDetailId(null)} onRetry={() => setDetailRetry((value) => value + 1)} onRequestEnroll={() => setDetailMode("enroll")} onViewCoach={setCoachForBio} onEnrolled={(id) => { if (mockMode) setMockEnrolledIds((previous) => new Set(previous).add(id)); setDetailId(null); setRefresh((value) => value + 1); }} />}
     <CoachBioDialog coach={coachForBio} onClose={() => setCoachForBio(null)} />
+    {showCoachApplication && <CoachApplicationDialog initialSportId={sportId} onClose={() => setShowCoachApplication(false)} />}
   </div>;
 }

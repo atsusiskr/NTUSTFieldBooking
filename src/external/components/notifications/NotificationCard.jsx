@@ -1,11 +1,12 @@
 import { getLocale, useTranslation, translate } from "../../../locale/i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CalendarDays, Check, CheckCheck, ChevronDown, ClipboardList, Clock3, CreditCard, MapPin, Star, UserRound } from "lucide-react";
+import { Bell, CalendarDays, Check, CheckCheck, ChevronDown, ClipboardList, Clock3, CreditCard, MapPin, Star, UserRound, UsersRound } from "lucide-react";
 import { pickUpService } from "../../../service/pickUpService";
 import { locationService } from "../../../service/locationService";
 import { formatDateTime } from "../../../utils/dateTimeFormat";
 import { describeRequestError } from "../../../utils/requestError";
+import { getCoachInvitationId, isCoachInvitationNotification } from "../../utils/coachInvitationNotification";
 
 const typeLabels = {
   pickup_order_created: "pickupOrderCreated",
@@ -18,6 +19,7 @@ const typeLabels = {
   pickup_group_updated: "pickupGroupUpdated",
   pickup_group_cancelled: "pickupGroupCancelled",
   skill_rated: "skillRated",
+  coach_group_invited: "coachGroupInvited",
 };
 const groupStatuses = { active: "active", cancelled: "cancelled", completed: "completed" };
 const orderStatuses = { pending: "pending", confirmed: "confirmed", cancelled: "cancelled", cancel_request: "cancelRequest", rejected: "rejected" };
@@ -110,12 +112,15 @@ function RelatedInfo({ notification }) {
   </div>;
 }
 
-export default function NotificationCard({ notification, onMarkRead, busy, marking }) {
+export default function NotificationCard({ notification, onMarkRead, onAcceptInvitation, busy, marking, accepting, accepted }) {
   const t = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const unread = !notification.is_read;
   const hasRelatedInfo = notification.pickup_group_id || notification.pickup_order_id;
-  const Icon = notification.type === "skill_rated" ? Star
+  const isCoachInvitation = isCoachInvitationNotification(notification);
+  const invitationId = getCoachInvitationId(notification);
+  const Icon = isCoachInvitation ? UsersRound
+    : notification.type === "skill_rated" ? Star
     : notification.type === "pickup_payment_updated" ? CreditCard
       : notification.type?.startsWith("pickup_group_") ? CalendarDays
         : notification.pickup_order_id ? ClipboardList : Bell;
@@ -133,6 +138,11 @@ export default function NotificationCard({ notification, onMarkRead, busy, marki
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-xs text-slate-400"><Clock3 size={14} aria-hidden="true" /><time dateTime={notification.created_at || undefined}>{formatNotificationDate(notification.created_at)}</time></span>
           <div className="flex flex-wrap items-center gap-2">
+            {isCoachInvitation && invitationId && !accepted && <button type="button" disabled={busy} onClick={() => onAcceptInvitation(notification.id, invitationId)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-50">
+              <Check size={16} aria-hidden="true" />{t(accepting ? "notificationPage.card.actions.acceptingCoachInvitation" : "notificationPage.card.actions.acceptCoachInvitation")}
+            </button>}
+            {isCoachInvitation && !invitationId && !accepted && <span className="text-xs text-amber-700">{t("notificationPage.card.invitationUnavailable")}</span>}
+            {isCoachInvitation && accepted && <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-green-50 px-3 text-sm font-semibold text-green-700"><CheckCheck size={16} aria-hidden="true" />{t("notificationPage.card.status.invitationAccepted")}</span>}
             {hasRelatedInfo && <button type="button" aria-expanded={expanded} aria-controls={regionId} onClick={() => setExpanded((value) => !value)} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-50">
               {t(expanded ? "notificationPage.card.actions.collapse" : "notificationPage.card.actions.expand")}<ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
             </button>}

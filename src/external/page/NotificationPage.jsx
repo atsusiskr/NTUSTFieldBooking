@@ -5,7 +5,9 @@ import Navbar from "../components/navbar";
 import Loading from "../../components/loading";
 import NotificationCard from "../components/notifications/NotificationCard";
 import { notificationService } from "../../service/notificationService";
+import { coachInvitationService } from "../../service/coachInvitationService";
 import { describeRequestError } from "../../utils/requestError";
+import { getCoachInvitationId } from "../utils/coachInvitationNotification";
 
 const PAGE_SIZE = 20;
 
@@ -19,6 +21,7 @@ export function NotificationPage() {
     const [actionError, setActionError] = useState("");
     const [feedback, setFeedback] = useState("");
     const [pending, setPending] = useState(null);
+    const [acceptedInvitations, setAcceptedInvitations] = useState(() => new Set());
     const mutationRef = useRef(false);
     const mountedRef = useRef(false);
     const [refresh, setRefresh] = useState(0);
@@ -84,6 +87,31 @@ export function NotificationPage() {
         }
     }
 
+    async function acceptInvitation(notificationId, invitationId) {
+        if (mutationRef.current) return;
+        mutationRef.current = true;
+        setPending(`accept:${notificationId}`);
+        setActionError("");
+        setFeedback("");
+        try {
+            await coachInvitationService.accept(invitationId);
+            if (!mountedRef.current) return;
+            setAcceptedInvitations((current) => new Set(current).add(invitationId));
+            setFeedback(t("notificationPage.feedback.coachInvitationAccepted"));
+            try { await notificationService.markRead(notificationId); } catch { /* Acceptance already succeeded. */ }
+            if (mountedRef.current) setRefresh((value) => value + 1);
+        } catch (failure) {
+            const feedback = describeRequestError(failure, {
+                404: { message: t("notificationPage.errors.coachInvitationNotFound") },
+                409: { message: t("notificationPage.errors.coachInvitationConflict") },
+            });
+            if (mountedRef.current) setActionError(feedback.message);
+        } finally {
+            mutationRef.current = false;
+            if (mountedRef.current) setPending(null);
+        }
+    }
+
     const pageCount = result.total === null ? null : Math.max(1, Math.ceil(result.total / result.pageSize));
     const visibleUnreadCount = result.items.filter((item) => !item.is_read).length;
     const busy = Boolean(pending);
@@ -125,7 +153,9 @@ export function NotificationPage() {
             {!loading && !error && result.items.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{t(query.unreadOnly ? "notificationPage.empty.unread" : "notificationPage.empty.all")}</p>}
             {!loading && !error && result.items.length > 0 && <div className="space-y-3">
                 {result.items.map((notification) => <NotificationCard key={notification.id} notification={notification}
-                    onMarkRead={markRead} busy={busy} marking={pending === notification.id} />)}
+                    onMarkRead={markRead} onAcceptInvitation={acceptInvitation} busy={busy} marking={pending === notification.id}
+                    accepting={pending === `accept:${notification.id}`}
+                    accepted={acceptedInvitations.has(getCoachInvitationId(notification))} />)}
             </div>}
 
             {!loading && !error && (query.page > 1 || result.hasNext) && <nav aria-label={t("notificationPage.pagination.label")} className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">

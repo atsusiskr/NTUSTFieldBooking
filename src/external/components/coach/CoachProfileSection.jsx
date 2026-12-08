@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Award, BookOpen, Mail, UserRound, X } from "lucide-react";
+import api from "../../../baseApi";
 import { getMockCoachProfile } from "../../mock/mockCourses";
 
 const contactHref = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || "")
@@ -6,10 +8,45 @@ const contactHref = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || "")
 
 function CoachAvatar({ coach, size = "h-12 w-12" }) {
   const name = coach.display_name || "教練";
+  const thumbnail = coach.avatar_thumbnail;
+  const avatar = coach.avatar;
+  const imageKey = thumbnail || avatar;
+  const [image, setImage] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl;
+    setImage(null);
+
+    async function load() {
+      for (const path of [thumbnail, avatar]) {
+        if (!path) continue;
+        if (/^https?:\/\//i.test(path)) {
+          if (active) setImage({ key: imageKey, url: path });
+          return;
+        }
+        if (!path.startsWith("/files/")) continue;
+        try {
+          const { data } = await api.get(path, { responseType: "blob" });
+          if (!data.type.startsWith("image/")) continue;
+          objectUrl = URL.createObjectURL(data);
+          if (active) setImage({ key: imageKey, url: objectUrl });
+          else URL.revokeObjectURL(objectUrl);
+          return;
+        } catch { /* Try the original image if its thumbnail is unavailable. */ }
+      }
+    }
+
+    load();
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [thumbnail, avatar, imageKey]);
+
   return <span className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 font-bold text-blue-700`}>
-    {coach.avatar_thumbnail || coach.avatar
-      ? <img src={coach.avatar_thumbnail || coach.avatar} alt={`${name}的頭像`} className="h-full w-full object-cover" />
-      : name.charAt(0)}
+    <span aria-hidden="true">{name.charAt(0)}</span>
+    {image?.key === imageKey && <img src={image.url} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" />}
   </span>;
 }
 

@@ -17,7 +17,8 @@ export const zhTWDictionary = {
     },
     "feedback": {
       "markedRead": "通知已標記為已讀。",
-      "allMarkedRead": "全部通知已標記為已讀。"
+      "allMarkedRead": "全部通知已標記為已讀。",
+      "coachInvitationAccepted": "已接受教練團邀請。"
     },
     "empty": {
       "all": "目前沒有通知。",
@@ -34,6 +35,7 @@ export const zhTWDictionary = {
     "card": {
       "defaultTitle": "通知",
       "emptyContent": "此通知沒有附加內容。",
+      "invitationUnavailable": "邀請資料不足，請重新整理。",
       "dateUnavailable": "時間未提供",
       "type": {
         "pickupOrderCreated": "報名通知",
@@ -46,18 +48,22 @@ export const zhTWDictionary = {
         "pickupGroupUpdated": "活動更新",
         "pickupGroupCancelled": "活動取消",
         "skillRated": "程度評分",
+        "coachGroupInvited": "教練團邀請",
         "system": "系統通知"
       },
       "status": {
         "unread": "未讀",
         "read": "已讀",
-        "viewed": "已閱讀"
+        "viewed": "已閱讀",
+        "invitationAccepted": "已接受邀請"
       },
       "actions": {
         "expand": "查看相關資訊",
         "collapse": "收合資訊",
         "markRead": "標記已讀",
-        "marking": "處理中…"
+        "marking": "處理中…",
+        "acceptCoachInvitation": "接受邀請",
+        "acceptingCoachInvitation": "接受中…"
       }
     },
     "relatedInfo": {
@@ -99,6 +105,8 @@ export const zhTWDictionary = {
       }
     },
     "errors": {
+      "coachInvitationNotFound": "找不到這筆邀請，或這不是寄給你的邀請。",
+      "coachInvitationConflict": "邀請可能已處理或取消，或你目前已加入其他教練團；請重新整理確認。",
       "messages": {
         "notification": "通知列表回應格式不正確",
         "unread": "未讀數回應格式不正確"
@@ -1159,6 +1167,45 @@ export const zhTWDictionary = {
     }
   },
   "orderPage": {
+    "coachOrders": {
+      "tab": "教練團",
+      "loading": "載入已報名課程中…",
+      "loadFailed": "取得教練團課程訂單失敗：{message}",
+      "empty": "目前沒有進行中或即將開始的課程",
+      "unknownCourse": "課程資訊暫時無法取得",
+      "nextClass": "上課時間：",
+      "courseDate": "課程日期：",
+      "sessionCount": "共 {count} 堂課",
+      "amount": "報名金額：",
+      "free": "免費",
+      "payment": "付款狀態：",
+      "showDetails": "查看課程資訊",
+      "hideDetails": "收起課程資訊",
+      "content": "教學內容：",
+      "classSchedule": "課程時段",
+      "scheduleUnavailable": "尚未提供課程時段。",
+      "detailUnavailable": "課程詳情暫時無法取得，請稍後重新整理。"
+    },
+    "series": {
+      "longTerm": "長期租用",
+      "occurrenceCount": "共 {count} 次預約",
+      "dateRange": "預約日期：",
+      "schedule": "固定時段：",
+      "multipleTimes": "多個時段，請展開查看",
+      "nextOccurrence": "下一次：",
+      "showDates": "查看各次日期",
+      "hideDates": "收起日期"
+    },
+    "calendar": {
+      "button": "活動日曆",
+      "title": "我的活動日曆",
+      "activeDays": "本月有 {count} 天安排了活動",
+      "today": "今天",
+      "previousMonth": "上個月",
+      "nextMonth": "下個月",
+      "eventCount": "{count} 個活動",
+      "noEvents": "這一天沒有活動"
+    },
     "accessibility": {
       "registrationInfo": "團體報名資訊",
       "viewPickupDetails": "查看{value0}臨打團詳細資訊"
@@ -1492,6 +1539,58 @@ export const zhTWDictionary = {
       "username": "使用者名稱",
       "birthDate": "出生日期",
       "email": "電子信箱"
+    }
+  },
+  "coachGroupPage": {
+    "application": {
+      "open": "我要當教練",
+      "title": "申請成為教練",
+      "description": "填寫教練資料並選擇授課球類，送出後等待審核。",
+      "fields": {
+        "bio": "教練簡介",
+        "teachingContent": "教學內容",
+        "targetAudience": "適合對象",
+        "experience": "教學經驗（選填）",
+        "feeInfo": "收費資訊",
+        "sports": "授課球類（可複選）",
+        "photo": "教練照片（選填）",
+        "certificates": "相關證照（選填）",
+        "certificateTitle": "證照名稱"
+      },
+      "messages": {
+        "loadingSports": "載入球類中…",
+        "noSports": "目前沒有可選擇的球類。",
+        "photoFormat": "選擇圖片檔案",
+        "certificateFormat": "選擇圖片或 PDF 檔案",
+        "selectedFile": "已選擇：{name}",
+        "certificateHint": "每筆證照請填寫名稱並選擇圖片或 PDF 檔案。",
+        "certificateNumber": "第 {number} 筆證照"
+      },
+      "actions": {
+        "close": "關閉教練申請表",
+        "cancel": "取消",
+        "retry": "重試",
+        "addCertificate": "新增證照",
+        "removeCertificate": "移除第 {number} 筆證照",
+        "choosePhoto": "選擇教練照片",
+        "chooseCertificate": "選擇證照檔案",
+        "removeFile": "移除 {name}",
+        "submit": "送出教練申請",
+        "submitting": "送出中…"
+      },
+      "errors": {
+        "requiredFields": "請填寫教練簡介、教學內容、適合對象及收費資訊。",
+        "selectSport": "請至少選擇一項授課球類。",
+        "invalidPhotoType": "請選擇圖片檔案作為教練照片。",
+        "invalidCertificateType": "證照請選擇圖片或 PDF 檔案。",
+        "incompleteCertificate": "每筆證照都需要名稱與檔案。",
+        "alreadyAppliedTitle": "無法重複申請",
+        "alreadyApplied": "已有審核中、已通過或已停權的教練申請，無法重複送出。"
+      },
+      "feedback": {
+        "title": "申請已送出",
+        "submitted": "教練申請已送出，請等待審核。"
+      }
     }
   },
   "lineLoginPage": {
