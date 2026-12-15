@@ -904,6 +904,26 @@ export const zhTWDictionary = {
     }
   },
   "userPage": {
+    "children": {
+      "title": "我的小孩",
+      "description": "在這裡登記並查看小孩資料",
+      "parent": "家長",
+      "citizen": "一般民眾",
+      "loading": "正在載入小孩資料...",
+      "empty": "目前沒有登記的小孩。若你是家長，可以在這裡新增。",
+      "add": "登記小孩",
+      "addTitle": "新增小孩資料",
+      "parentConfirmation": "我是這位小孩的家長，確認要登記小孩資料。",
+      "name": "小孩姓名",
+      "birthDate": "出生日期",
+      "gender": "性別",
+      "age": "{age} 歲",
+      "invalidData": "請填寫小孩姓名、性別，以及有效且不晚於今天的出生日期。",
+      "limitReached": "最多可登記 10 位小孩。",
+      "created": "小孩資料已登記成功。",
+      "saving": "登記中...",
+      "submit": "確認登記"
+    },
     "passwordForm": {
       "errors": {
         "pleaseEnterValidEmail": "請輸入有效的電子信箱。",

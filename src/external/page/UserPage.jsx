@@ -15,6 +15,7 @@ import { skillLevelService } from "../../service/skillLevelService";
 import { formatDateTime } from "../../utils/dateTimeFormat";
 import { useSportStore } from "../../store/sportStore";
 import { describeRequestError } from "../../utils/requestError";
+import ChildrenSection from "../components/ChildrenSection";
 
 const isMissingSkillLevelError = (error) => error?.response?.status === 400
     && /^skill level not set for this sport\b/i.test(String(error?.response?.data?.error || ""));
@@ -475,6 +476,8 @@ export function UserPage() {
                         )}
                     </section>
                 </div>
+
+                <ChildrenSection />
 
                 <section className="mt-5 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                     <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
